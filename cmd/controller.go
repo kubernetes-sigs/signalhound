@@ -7,6 +7,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/spf13/cobra"
 	_ "k8s.io/client-go/plugin/pkg/client/auth"
@@ -37,6 +38,7 @@ var (
 	probeAddr                                        string
 	secureMetrics                                    bool
 	enableHTTP2                                      bool
+	controllerRefreshInterval                        int
 )
 
 // controllerCmd represents the controller command
@@ -77,6 +79,8 @@ func init() {
 		"The name of the metrics server key file.")
 	controllerCmd.PersistentFlags().BoolVar(&enableHTTP2, "enable-http2", false,
 		"If set, HTTP/2 will be enabled for the metrics and webhook servers")
+	controllerCmd.PersistentFlags().IntVar(&controllerRefreshInterval, "refresh-interval", 300,
+		"Seconds to wait before fetching TestGrid again for a Dashboard. Use 0 to disable.")
 }
 
 // nolint:gocyclo
@@ -172,8 +176,9 @@ func RunController(cmd *cobra.Command, args []string) error {
 	}
 
 	if err = (&controller.DashboardReconciler{
-		Client: mgr.GetClient(),
-		Scheme: mgr.GetScheme(),
+		Client:          mgr.GetClient(),
+		Scheme:          mgr.GetScheme(),
+		RefreshInterval: time.Duration(controllerRefreshInterval) * time.Second,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "Dashboard")
 		os.Exit(1)
