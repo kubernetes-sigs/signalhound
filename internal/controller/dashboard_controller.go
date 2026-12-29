@@ -153,7 +153,9 @@ func initMetrics() error {
 type DashboardReconciler struct {
 	client.Client
 	Scheme *runtime.Scheme
-	log    logr.Logger
+	// RefreshInterval is the wait before polling TestGrid again; zero or less disables it.
+	RefreshInterval time.Duration
+	log             logr.Logger
 }
 
 // +kubebuilder:rbac:groups=testgrid.holdmybeer.io,resources=dashboards,verbs=get;list;watch;create;update;patch;delete
@@ -221,7 +223,8 @@ func (r *DashboardReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 	r.log.V(1).Info("reconciliation completed successfully")
 	span.SetAttributes(attribute.Bool("reconcile.success", true))
 
-	return ctrl.Result{}, nil
+	// TestGrid can't be watched, so poll it.
+	return ctrl.Result{RequeueAfter: r.RefreshInterval}, nil
 }
 
 // recordMetrics records OpenTelemetry metrics for testgrid dashboard failures and flakes

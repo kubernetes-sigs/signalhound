@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -150,6 +151,62 @@ var _ = Describe("Dashboard Controller", func() {
 		},
 			Entry("when minFailures is the lower threshold", 2, 3, 1.0, 0.0),
 			Entry("when minFlakes is the lower threshold", 3, 2, 0.0, 1.0),
+		)
+	})
+
+	Context("When a reconcile succeeds", func() {
+		const resourceName = "refresh-resource"
+		const dashboardName = "refresh-dashboard"
+
+		DescribeTable("should requeue after the refresh interval", func(interval time.Duration) {
+			By("serving a dashboard with one failing tab")
+			mux := http.NewServeMux()
+			mux.HandleFunc("GET /"+dashboardName+"/summary", func(w http.ResponseWriter, _ *http.Request) {
+				_ = json.NewEncoder(w).Encode(testgrid.DashboardMapper{
+					"failing-tab": {OverallState: testgridv1alpha1.FAILING_STATUS, DashboardName: dashboardName},
+				})
+			})
+			mux.HandleFunc("GET /"+dashboardName+"/table", func(w http.ResponseWriter, _ *http.Request) {
+				_ = json.NewEncoder(w).Encode(testgrid.TestGroup{})
+			})
+			server := httptest.NewServer(mux)
+			DeferCleanup(server.Close)
+			originalURL := testgrid.URL
+			testgrid.URL = server.URL
+			DeferCleanup(func() { testgrid.URL = originalURL })
+
+			By("creating a Dashboard")
+			resource := &testgridv1alpha1.Dashboard{
+				ObjectMeta: metav1.ObjectMeta{Name: resourceName, Namespace: metav1.NamespaceDefault},
+				Spec:       testgridv1alpha1.DashboardSpec{DashboardTab: dashboardName},
+			}
+			Expect(k8sClient.Create(ctx, resource)).To(Succeed())
+			DeferCleanup(func() {
+				Expect(k8sClient.Delete(ctx, resource)).To(Succeed())
+			})
+
+			Expect(initMetrics()).To(Succeed())
+			controllerReconciler := &DashboardReconciler{
+				Client:          k8sClient,
+				Scheme:          k8sClient.Scheme(),
+				RefreshInterval: interval,
+			}
+			request := reconcile.Request{
+				NamespacedName: types.NamespacedName{Name: resourceName, Namespace: metav1.NamespaceDefault},
+			}
+
+			By("reconciling once, which writes the status")
+			result, err := controllerReconciler.Reconcile(ctx, request)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(result.RequeueAfter).To(Equal(interval))
+
+			By("reconciling again with the same summary, which leaves the status alone")
+			result, err = controllerReconciler.Reconcile(ctx, request)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(result.RequeueAfter).To(Equal(interval))
+		},
+			Entry("when the interval is set", 5*time.Minute),
+			Entry("when polling is disabled", time.Duration(0)),
 		)
 	})
 })

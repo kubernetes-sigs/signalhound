@@ -329,6 +329,7 @@ The controller automatically registers metrics on startup. No additional configu
 
 - Metrics are updated when dashboard data changes
 - Minimum refresh interval: 1 minute (configurable via `shouldRefresh()`)
+- TestGrid is fetched again `--refresh-interval` seconds after each successful reconcile (default 300, `0` disables it)
 - Metrics persist until next update
 - Counter metrics (`testgrid_individual_test_failures_total`) increment on each failure detection
 

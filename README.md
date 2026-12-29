@@ -91,6 +91,16 @@ The `abstract` command supports the following flags to customize test monitoring
 
 **Note**: When auto-refresh is enabled, the position panel will show a refresh timestamp when new data is loaded. The refresh only updates the tabs list, preserving your current selection and any open panels.
 
+### Controller Command Flags
+
+The `controller` command supports the following flag:
+
+#### `--refresh-interval`
+- **Type**: Integer (seconds)
+- **Default**: `300`
+- **Description**: How long the controller waits after a successful reconcile before it fetches TestGrid again for a `Dashboard`. The status and the `testgrid_*` metrics are still updated at most once a minute. Set to `0` to turn this off; the controller then fetches again only when the `Dashboard` changes, when it restarts, or on the cache resync, about every 10 hours.
+- **Example**: `signalhound controller --refresh-interval 600`
+
 ### To Deploy on the cluster
 
 **Build and push your image to the location specified by `IMG`:**
