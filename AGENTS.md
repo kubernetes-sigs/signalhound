@@ -68,6 +68,7 @@ Agents may suggest a type and scope. The author still writes the message.
 ```sh
 make test       # Regenerate, format, vet, then run unit tests with envtest
 make lint       # golangci-lint
+make verify     # Check that modules and committed generated files are up to date
 make lint-fix   # golangci-lint with automatic fixes
 make build      # Build bin/shound
 make manifests  # Regenerate CRDs and RBAC from markers
@@ -86,7 +87,7 @@ binaries, which `make test` downloads.
 - **Keep the `+kubebuilder:scaffold:*` comments.**
 - **Keep the `k8s.io/*` modules on the same minor version** in `go.mod`, including indirect ones such as
   `k8s.io/apiextensions-apiserver`. Mixed versions can fail to compile, which the linter reports as `typecheck`.
-- **Keep the golangci-lint version in sync** between `Makefile` and `.github/workflows/lint.yml`.
+- **Set the golangci-lint version only in the `Makefile`** (`GOLANGCI_LINT_VERSION`). CI reads it from there.
 - **Do not rename the `testgrid.holdmybeer.io` API group** as a cleanup. It breaks existing `Dashboard` objects.
 - **Update the docs with the code:** `README.md` for flags, `internal/controller/README.md` for metrics.
 

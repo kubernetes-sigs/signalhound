@@ -5,8 +5,8 @@
 domain: holdmybeer.io
 layout:
 - go.kubebuilder.io/v4
-projectName: signalhoud
-repo: holdmybeer.io/testgrid
+projectName: signalhound
+repo: sigs.k8s.io/signalhound
 resources:
 - api:
     crdVersion: v1
@@ -15,6 +15,6 @@ resources:
   domain: holdmybeer.io
   group: testgrid
   kind: Dashboard
-  path: holdmybeer.io/testgrid/api/v1alpha1
+  path: sigs.k8s.io/signalhound/api/v1alpha1
   version: v1alpha1
 version: "3"

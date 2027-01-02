@@ -35,7 +35,7 @@ Currently optimized for WSL2 environments
 
 Prerequisites
 
-* Go 1.26 or later
+* Go 1.27 or later
 * Git
 * GitHub Token PAT
 * Kubernetes cluster (kind)
