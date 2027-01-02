@@ -89,6 +89,27 @@ lint-fix: golangci-lint ## Run golangci-lint linter and perform fixes
 lint-config: golangci-lint ## Verify golangci-lint linter configuration
 	$(GOLANGCI_LINT) config verify
 
+.PHONY: golangci-lint-version
+golangci-lint-version: ## Print the golangci-lint version, used by CI.
+	@echo $(GOLANGCI_LINT_VERSION)
+
+.PHONY: verify
+verify: verify-modules verify-gen ## Verify that Go modules and generated files are up to date.
+
+.PHONY: verify-modules
+verify-modules: ## Verify that go.mod and go.sum are tidy.
+	@go mod tidy -diff || { echo "go.mod or go.sum is out of date, run 'go mod tidy'"; exit 1; }
+
+.PHONY: verify-gen
+verify-gen: manifests generate ## Verify that generated files are committed and up to date.
+	@changes="$$(git status --porcelain -- api config/crd/bases config/rbac/role.yaml)"; \
+	if [ -n "$$changes" ]; then \
+		echo "$$changes"; \
+		git --no-pager diff HEAD -- api config/crd/bases config/rbac/role.yaml; \
+		echo "Generated files are out of date, run 'make manifests generate' and commit the result"; \
+		exit 1; \
+	fi
+
 ##@ Build
 
 .PHONY: build

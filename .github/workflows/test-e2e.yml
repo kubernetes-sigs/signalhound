@@ -39,9 +39,7 @@ jobs:
         run: kind create cluster
 
       - name: Running Test e2e
-        run: |
-          go mod tidy
-          make test-e2e
+        run: make test-e2e
 
       - name: Running Integration Test
         run: |
